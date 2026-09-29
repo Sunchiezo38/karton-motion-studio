@@ -10,7 +10,7 @@ from .director import direct
 from .renderer import composite, panel, draft_label
 
 
-def motion_preview(config: Config, seconds: float):
+def motion_preview(config: Config, seconds: float, variant="motion"):
     start=time.perf_counter()
     audit=read_json(config.work_dir/"local/visual_sample.json")
     if abs(audit["source_time"]-seconds)>0.01:
@@ -29,7 +29,7 @@ def motion_preview(config: Config, seconds: float):
     background=Image.blend(background,Image.new("RGB",background.size,"#243B2E"),0.55)
     spec=direct(config)
     prepared=panel(spec)
-    output=config.work_dir/"previews/motion"
+    output=config.work_dir/"previews"/variant
     output.mkdir(parents=True,exist_ok=True)
     def frames():
         for i in range(spec.frames):
@@ -37,7 +37,9 @@ def motion_preview(config: Config, seconds: float):
             if i in (4,45,128):
                 rendered.save(output/f"frame-{i:03d}.jpg",quality=95)
             yield rendered
-    encode_frames(frames(),output/"motion.mp4",spec.frames)
+    from ..music.mix import sound_design
+    sound_design(output/"sound.wav",spec.frames/30,config.seed)
+    encode_frames(frames(),output/"motion.mp4",spec.frames,output/"sound.wav")
     atomic_json(output/"adspec.json",spec.model_dump())
     atomic_json(output/"report.json",{"status":"draft", "publish_ready":False,"source_sha256":digest(config.source),
                  "source_time":seconds,"background_roi":[x,y,w,h],"privacy_method":"empty background crop; sampled local VLM assessment",

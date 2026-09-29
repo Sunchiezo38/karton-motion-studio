@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import sys
+import subprocess
 from .config import load_config
 from .util import atomic_json, log, Timer
 
@@ -18,15 +19,18 @@ def main(argv=None):
     probe = sub.add_parser("probe")
     probe.add_argument("source", type=Path)
     probe.add_argument("--report", type=Path, default=Path("local/probe.json"))
-    for command in ("validate", "analyze", "plan", "motion-preview", "render", "qa"):
+    for command in ("validate", "analyze", "plan", "privacy-plan", "motion-preview", "render", "qa"):
         p = sub.add_parser(command)
         p.add_argument("--config", type=Path, default=Path("config.yaml"))
         if command in ("validate", "render"):
             p.add_argument("--production", action="store_true")
         if command == "motion-preview":
             p.add_argument("--at", type=float, default=30)
+            p.add_argument("--template", choices=("card","editorial","action"))
+            p.add_argument("--telegram", action="store_true", help="Вариант оффера о мини-приложении")
         if command in ("render", "qa"):
             p.add_argument("--reel", type=int, default=1)
+            p.add_argument("--telegram", action="store_true")
     args = parser.parse_args(argv)
     try:
         with Timer() as timer:
@@ -55,11 +59,13 @@ def main(argv=None):
                     result = execute(args.command, config, args)
         log(args.command, "complete", elapsed_sec=timer.seconds)
         return 0
-    except (ValueError, RuntimeError, OSError) as exc:
+    except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
         # Pydantic can echo user data. Report structured locations without values.
         from pydantic import ValidationError
         if isinstance(exc, ValidationError):
             reason = [{"field": ".".join(map(str,e["loc"])), "error": e["type"]} for e in exc.errors()]
+        elif isinstance(exc,subprocess.TimeoutExpired):
+            reason="Время локального процесса истекло; неполный результат не принят"
         else:
             reason = str(exc)
         log(args.command, "error", reason=reason)

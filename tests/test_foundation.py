@@ -9,7 +9,8 @@ def config(**kwargs):
 
 
 def test_no_erid_is_allowed_by_campaign():
-    c = config(campaign={"erid": ""})
+    c = config()
+    assert "erid" not in type(c.campaign).model_fields
     assert not any("erid" in x for x in c.publication_errors())
 
 

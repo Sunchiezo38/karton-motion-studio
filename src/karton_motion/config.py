@@ -35,14 +35,13 @@ class Campaign(Strict):
     full_offer: str = "Оплата нейросетей рублями: ChatGPT Plus, Claude Pro и др."
     brand: str = "Картон"
     cta: str = "Подробнее →"
-    erid: str = ""
     advertiser: str = ""
     advertiser_url: str = ""
     claims_confirmed: bool = False
     brand_confirmed: bool = False
     logo: Path | None = None
     template: Literal["card", "editorial", "action"] = "card"
-    accent: str = "#D5EF51"
+    accent: str = "#DEDEDE"
 
     @model_validator(mode="after")
     def valid(self):
@@ -66,12 +65,13 @@ class Models(Strict):
 
 
 class Music(Strict):
-    backend: Literal["none", "library", "stable_audio"] = "none"
+    backend: Literal["none", "library", "ace_step"] = "none"
     track: Path | None = None
     rights_confirmed: bool = False
     license_reference: str = ""
     model_dir: Path | None = None
     model_license_confirmed: bool = False
+    python: Path = Path("local/music-env/Scripts/python.exe")
     music_lufs: float = -18
     mix_lufs: float = -16
     true_peak: float = -1
@@ -121,7 +121,7 @@ def load_config(path: Path) -> Config:
     config = Config.model_validate(data)
     base = path.resolve().parent
     for obj, names in ((config, ("source", "work_dir", "font", "font_bold", "masks_file", "editorial_file")),
-                       (config.models, ("whisper_dir",)), (config.music, ("track", "model_dir")),
+                       (config.models, ("whisper_dir",)), (config.music, ("track", "model_dir", "python")),
                        (config.campaign, ("logo",))):
         for name in names:
             val = getattr(obj, name)
